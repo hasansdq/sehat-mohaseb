@@ -58,7 +58,7 @@ export function ArticlesSection() {
         <div className="grid md:grid-cols-3 gap-5 md:gap-6">
           {items.map((a, i) => (
             <Reveal key={a.id} delay={i * 0.08} className="h-full">
-              <Link href={`/blog/${a.slug}`} className="block h-full group">
+              <Link href={`/blog/${encodeURIComponent(a.slug)}`} className="block h-full group">
                 <article className="group h-full rounded-2xl overflow-hidden border border-border/60 bg-card/60 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-glow transition-all cursor-pointer relative">
                   {/* Featured ribbon */}
                   {a.featured && (

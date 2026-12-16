@@ -125,7 +125,7 @@ export default function ArticlesPage() {
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
                 {filtered.map((a, i) => (
                   <Reveal key={a.id} delay={(i % 3) * 0.08} className="h-full">
-                    <Link href={`/articles/${a.slug}`} className="group block h-full rounded-2xl overflow-hidden border border-border/60 bg-card/60 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-glow transition-all">
+                    <Link href={`/blog/${encodeURIComponent(a.slug)}`} className="group block h-full rounded-2xl overflow-hidden border border-border/60 bg-card/60 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-glow transition-all">
                       <div className="relative h-44 overflow-hidden bg-gradient-to-br from-primary/15 to-amber-400/10 grid place-items-center">
                         {a.coverUrl ? (
                           <img src={a.coverUrl} alt={a.title} className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500" />

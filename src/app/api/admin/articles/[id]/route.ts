@@ -28,6 +28,11 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
     if (next === "PUBLISHED" && !existing.publishedAt) data.publishedAt = new Date();
   }
   if (body.featured !== undefined) data.featured = !!body.featured;
+  if (data.slug !== undefined) {
+    const slug = String(data.slug ?? "").trim() || existing.slug;
+    if (slug === "." || slug === ".." || /[\/\\\u0000-\u001f]/.test(slug)) return fail("نامک نباید شامل اسلش یا کاراکتر کنترلی باشد.", 422);
+    data.slug = slug;
+  }
   if (data.slug && data.slug !== existing.slug) {
     const dup = await db.article.findFirst({ where: { slug: data.slug, NOT: { id } } });
     if (dup) data.slug = `${data.slug}-${Math.random().toString(36).slice(2, 6)}`;

@@ -24,6 +24,7 @@ export async function POST(req: NextRequest) {
   const title = (body.title ?? "").toString().trim();
   if (!title) return fail("عنوان الزامی است.", 422);
   const slug = (body.slug ?? slugify(title)).toString().trim() || slugify(title);
+  if (slug === "." || slug === ".." || /[\/\\\u0000-\u001f]/.test(slug)) return fail("نامک نباید شامل اسلش یا کاراکتر کنترلی باشد.", 422);
   const existing = await db.article.findUnique({ where: { slug } });
   const finalSlug = existing ? `${slug}-${Math.random().toString(36).slice(2, 6)}` : slug;
   const created = await db.article.create({

@@ -30,7 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     orderBy: { publishedAt: "desc" },
   });
   const articleRoutes: MetadataRoute.Sitemap = articles.map((a) => ({
-    url: `${base}/blog/${a.slug}`,
+    url: `${base}/blog/${encodeURIComponent(a.slug)}`,
     lastModified: a.updatedAt || a.publishedAt || now,
     changeFrequency: "weekly",
     priority: 0.7,

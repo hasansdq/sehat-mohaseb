@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Production-server checks using an isolated SQLite DB and disposable images."""
 import http.client
+from urllib.parse import quote
 import json
 import os
 from pathlib import Path
@@ -71,6 +72,19 @@ with tempfile.TemporaryDirectory(prefix='sehat-upload-test-') as tmp:
         assert request('/sehat-ad/articles')[0] == 200
         assert request('/blog')[0] == 200
         assert request('/blog/blog-test-1')[0] == 200
+        for slug in ['سامانه-مؤدیان-چیست؟-راهنمای-جامع-قوانین-و-صورتحساب-الکترونیک',
+                     'مالیات‌-۱۴۰۵ #1?+&%', 'english-test']:
+            with sqlite3.connect(tmp / 'app.db') as conn:
+                conn.execute("UPDATE Article SET slug=?, title=?, content=? WHERE id='blog-test-1'",
+                             (slug, 'PaginationProbe SingleTitle', 'SingleBodyUnique'))
+            for prefix in ['/blog/', '/articles/']:
+                status, _, html = request(prefix + quote(slug, safe=''))
+                assert status == 200 and b'SingleTitle' in html and b'SingleBodyUnique' in html, (slug, status)
+        for prefix in ['/blog/', '/articles/']:
+            for slug in ['private-probe', 'missing-probe']:
+                status, _, html = request(prefix + slug)
+                assert status == 404 and b'PaginationProbe draft' not in html, (prefix, slug, status)
+        print('PASS: Persian and reserved characters, single-post HTML, legacy links and real 404s')
         def articles(query):
             status, _, body = request('/api/public/articles?' + query)
             assert status == 200, body
