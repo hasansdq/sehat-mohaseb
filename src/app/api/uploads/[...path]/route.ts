@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 
 const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads");
 const CONTENT_TYPES: Record<string, string> = {
+  ".mp4":"video/mp4", ".mp3":"audio/mpeg",
   ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
   ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml",
 };
@@ -31,6 +32,27 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
     }
     const stat = await fs.stat(filepath);
     if (!stat.isFile() || stat.size > 20 * 1024 * 1024) return new Response("Not Found", { status: 404 });
+    if (/^(video|audio)/.test(contentType)) {
+      const headers = new Headers({"Content-Type":contentType,"Accept-Ranges":"bytes",
+        "X-Content-Type-Options":"nosniff","Content-Security-Policy":"sandbox; default-src 'none'; media-src 'self'",
+        "Cache-Control":"public,max-age=31536000,immutable"});
+      const range = req.headers.get("range");
+      let start = 0, end = stat.size-1;
+      if (range) {
+        const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+        if (match) {
+          start = match[1] ? Number(match[1]) : Math.max(0,stat.size-Number(match[2]));
+          if (match[1] && match[2]) end = Math.min(end,Number(match[2]));
+        }
+        if (!match || start>end) return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+stat.size}});
+        headers.set("Content-Range","bytes "+start+"-"+end+"/"+stat.size);
+      }
+      headers.set("Content-Length",String(end-start+1));
+      const {createReadStream} = await import("node:fs");
+      const {Readable} = await import("node:stream");
+      return new Response(Readable.toWeb(createReadStream(filepath,{start,end})) as ReadableStream,
+        {headers,status:range?206:200});
+    }
     const data = await fs.readFile(filepath);
     const etag = `"${createHash("sha256").update(data).digest("hex")}"`;
     const headers = {

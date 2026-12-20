@@ -16,11 +16,30 @@ const QUICK = [
   "می‌خواهم پک اختصاصی بسازم",
 ];
 
-const GREETING = "سلام! من «صحت» هستم، دستیار مالی موسسه صحت محاسب. چطور می‌تونم در حسابداری، مالیات یا انتخاب نرم‌افزار مناسب بهت کمک کنم؟";
-
 export function ChatBot() {
+  const assistant = useUI(s=>s.assistant);
+  if (assistant["ai.enabled"]!=="true") return null;
+  return <Assistant settings={assistant}/>;
+}
+
+function Assistant({settings}:{settings:Record<string,string>}) {
   const { chatOpen, openChat, closeChat, openPkg, openConsult, setChatPrefill, chatPrefill } = useUI();
-  const [messages, setMessages] = useState<Msg[]>([{ id: "greet", role: "assistant", content: GREETING }]);
+  const greeting = settings["ai.greeting"]?.trim() || "سلام! چطور می‌توانم کمک کنم؟";
+  const [messages, setMessages] = useState<Msg[]>([]);
+  const request = useRef<AbortController|null>(null);
+  useEffect(()=>()=>request.current?.abort(),[]);
+  useEffect(()=>{
+    if (!chatOpen) return;
+    const previous = document.activeElement;
+    const field = document.getElementById("assistant-message");
+    field?.focus({preventScroll:true});
+    const escape = (e:KeyboardEvent)=>{if(e.key==="Escape") closeChat();};
+    window.addEventListener("keydown",escape);
+    const body = document.body;
+    const prev = body.style.overflow;
+    if (window.innerWidth<640) body.style.overflow="hidden";
+    return ()=>{window.removeEventListener("keydown",escape);body.style.overflow=prev; if(previous instanceof HTMLElement) previous.focus({preventScroll:true});};
+  },[chatOpen,closeChat]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [guestId] = useState(() => `g_${Math.random().toString(36).slice(2, 12)}`);
@@ -42,15 +61,21 @@ export function ChatBot() {
 
   const send = async (text?: string) => {
     const content = (text ?? input).trim();
-    if (!content || loading) return;
+    if (!content || loading || request.current) return;
+    const controller = new AbortController();
+    request.current=controller;
+    const timer=setTimeout(()=>controller.abort(),45000);
     setInput("");
     const userMsg: Msg = { id: `u_${Date.now()}`, role: "user", content };
     setMessages((m) => [...m, userMsg]);
     setLoading(true);
     const r = await api<{ conversationId: string; message: string; actions: string[] }>("/api/ai/chat", {
       method: "POST",
-      body: JSON.stringify({ message: content, guestId, conversationId }),
+      signal:controller.signal, body: JSON.stringify({ message: content, guestId, conversationId }),
     });
+    clearTimeout(timer);
+    if(request.current!==controller) return;
+    request.current=null;
     setLoading(false);
     if (r.ok && r.data) {
       setConversationId(r.data.conversationId);
@@ -62,7 +87,7 @@ export function ChatBot() {
   };
 
   const reset = () => {
-    setMessages([{ id: "greet", role: "assistant", content: GREETING }]);
+    request.current?.abort(); request.current=null; setLoading(false); setMessages([]);
     setConversationId(null);
   };
 
@@ -70,7 +95,7 @@ export function ChatBot() {
     <>
       {/* Floating button */}
       <AnimatePresence>
-        {!chatOpen && (
+        {!chatOpen && settings["ai.showFloating"]!=="false" && (
           <motion.button
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
@@ -94,10 +119,10 @@ export function ChatBot() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 30, scale: 0.9 }}
             transition={{ type: "spring", stiffness: 260, damping: 24 }}
-            className="fixed bottom-5 left-5 z-[80] w-[calc(100vw-2.5rem)] sm:w-[26rem] h-[min(36rem,calc(100vh-3rem))] flex flex-col rounded-3xl glass-strong border border-white/10 shadow-2xl overflow-hidden"
+            role="dialog" aria-label="گفت‌وگو با دستیار صحت" className="fixed max-sm:inset-0 max-sm:w-full max-sm:h-dvh max-sm:rounded-none max-sm:pb-[env(safe-area-inset-bottom)] bg-card bottom-5 left-5 z-[80] w-[calc(100vw-2.5rem)] sm:w-[26rem] h-[min(36rem,calc(100vh-3rem))] flex flex-col rounded-3xl border border-border shadow-2xl overflow-hidden"
           >
             {/* header */}
-            <div className="relative p-4 bg-gradient-to-r from-primary/15 via-primary/5 to-amber-400/5 border-b border-border">
+            <div className="relative shrink-0 p-4 max-sm:p-3 bg-gradient-to-r from-primary/15 via-primary/5 to-amber-400/5 border-b border-border">
               <div className="absolute inset-0 opacity-20 animate-shimmer" />
               <div className="relative flex items-center gap-3">
                 <div className="relative h-11 w-11 rounded-2xl bg-gradient-brand grid place-items-center shadow-glow">
@@ -107,20 +132,21 @@ export function ChatBot() {
                 <div className="flex-1">
                   <div className="font-display font-extrabold text-foreground flex items-center gap-1.5">صحت <Sparkles className="h-3.5 w-3.5 text-amber-400" /></div>
                   <div className="text-[11px] text-emerald-500 font-bold flex items-center gap-1">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" /> آنلاین
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" /> دستیار مالی
                   </div>
                 </div>
-                <button onClick={reset} className="grid place-items-center h-9 w-9 rounded-full bg-background/60 hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors" aria-label="شروع مجدد">
+                <button disabled={loading} onClick={reset} className="grid place-items-center h-11 w-11 rounded-full bg-background/60 hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors" aria-label="شروع مجدد">
                   <Trash2 className="h-4 w-4" />
                 </button>
-                <button onClick={closeChat} className="grid place-items-center h-9 w-9 rounded-full bg-background/60 hover:bg-rose-500/10 text-muted-foreground hover:text-rose-500 transition-colors" aria-label="بستن">
+                <button onClick={closeChat} className="grid place-items-center h-11 w-11 rounded-full bg-background/60 hover:bg-rose-500/10 text-muted-foreground hover:text-rose-500 transition-colors" aria-label="بستن">
                   <X className="h-5 w-5" />
                 </button>
               </div>
             </div>
 
             {/* messages */}
-            <div ref={scrollRef} className="flex-1 overflow-y-auto scrollbar-thin p-4 space-y-3 bg-gradient-to-b from-background/30 to-background/10">
+            <div role="log" ref={scrollRef} className="min-h-0 overscroll-contain [overflow-wrap:anywhere] flex-1 overflow-y-auto scrollbar-thin p-4 space-y-3 bg-gradient-to-b from-background/30 to-background/10">
+              <Bubble msg={{id:"greet",role:"assistant",content:greeting}} onAction={()=>{}}/>
               {messages.map((m) => (
                 <Bubble key={m.id} msg={m} onAction={(a) => {
                   if (a === "custom_package") { closeChat(); openPkg({ suggestedPlan: m.content.slice(0, 500) }); }
@@ -149,9 +175,9 @@ export function ChatBot() {
             </div>
 
             {/* quick chips */}
-            {messages.length <= 2 && !loading && (
-              <div className="px-4 pb-2 flex flex-wrap gap-2">
-                {QUICK.map((q) => (
+            {messages.length === 0 && !loading && (
+              <div className="px-4 py-2 flex flex-wrap gap-2 max-h-[22dvh] overflow-auto max-sm:flex-nowrap max-sm:[&>button]:shrink-0">
+                {QUICK.filter((_,i)=>i!==3 || settings["ai.enablePackageBuilder"]==="true").map((q) => (
                   <button
                     key={q}
                     onClick={() => send(q)}
@@ -164,16 +190,16 @@ export function ChatBot() {
             )}
 
             {/* input */}
-            <div className="p-3 border-t border-border bg-card/40">
+            <div className="shrink-0 p-3 border-t border-border bg-card/40">
               <form
                 onSubmit={(e) => { e.preventDefault(); send(); }}
                 className="flex items-center gap-2"
               >
                 <input
-                  value={input}
+                  id="assistant-message" maxLength={2000} aria-label="پیام" value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="پیام خود را بنویسید..."
-                  className="flex-1 rounded-xl border border-border bg-background/60 px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+                  className="min-w-0 max-sm:text-base flex-1 rounded-xl border border-border bg-background/60 px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                 />
                 <button
                   type="submit"

@@ -52,6 +52,7 @@ const DEFAULTS: Record<string, string> = {
   "social.whatsapp": "",
   "social.aparat": "",
   // ai
+  "ai.showFloating": "true",
   "ai.enabled": "true",
   "ai.model": "glm-4.6",
   "ai.temperature": "0.6",
@@ -102,7 +103,7 @@ export async function getSettings(keys: string[]): Promise<Record<string, string
   const missing: string[] = [];
   for (const k of keys) {
     const c = cache.get(k);
-    if (c && Date.now() - c.ts < TTL) result[k] = c.value;
+    if (!/^(ai|openai)\./.test(k) && c && Date.now() - c.ts < TTL) result[k] = c.value;
     else missing.push(k);
   }
   if (missing.length) {
@@ -171,3 +172,16 @@ function inferGroup(key: string): string {
   return "general";
 }
 
+
+export function validateAssistant(items: Record<string,{value:string}>) {
+  for (const [k,{value}] of Object.entries(items)) {
+    if (!/^(ai|openai)\./.test(k)) continue;
+    if (k.endsWith(".temperature") && (!value.trim() || !Number.isFinite(+value) || +value<0 || +value>(k==="ai.temperature"?1:2)))
+      return "دمای مدل خارج از محدوده است.";
+    if (k.endsWith(".maxTokens") && (!/^\d+$/.test(value) || +value<1 || +value>128000))
+      return "حداکثر توکن باید عدد صحیح بین ۱ و ۱۲۸۰۰۰ باشد.";
+    if (k.endsWith(".model") && !value.trim()) return "شناسه مدل را وارد کنید.";
+    if (/\.(enabled|showFloating|enableConsultation|enablePackageBuilder)$/.test(k) && !["true","false"].includes(value))
+      return "وضعیت گزینه معتبر نیست.";
+  }
+}

@@ -1,9 +1,10 @@
+import { validateAssistant } from "@/lib/settings";
 import { NextRequest } from "next/server";
 import { getSettings, setSettings } from "@/lib/settings";
 import { ok, fail, requireAdmin, getClientIp, logActivity } from "@/lib/api";
 
 const AI_KEYS = [
-  "ai.enabled", "ai.model", "ai.temperature", "ai.maxTokens",
+  "ai.enabled", "ai.showFloating", "ai.model", "ai.temperature", "ai.maxTokens",
   "ai.systemPrompt", "ai.greeting", "ai.enablePackageBuilder", "ai.enableConsultation",
 ];
 
@@ -25,6 +26,8 @@ export async function PUT(req: NextRequest) {
       items[k] = { value: v, group: "ai" };
     }
   }
+  const invalid = validateAssistant(items);
+  if (invalid) return fail(invalid,422);
   if (Object.keys(items).length) await setSettings(items);
   await logActivity({ actor: "admin", action: "ai_settings_update", ip: getClientIp(req), meta: { keys: Object.keys(items) } });
   return ok({ done: true });

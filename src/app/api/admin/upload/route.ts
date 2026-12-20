@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
 
   try {
     // Bound the multipart request before buffering/parsing it.
-    const maxBody = MAX_SIZE + 64 * 1024;
+    const maxBody = (req.nextUrl.searchParams.get("type") === "media" ? 20 * 1024 * 1024 : MAX_SIZE) + 64 * 1024;
     if (Number(req.headers.get("content-length") || 0) > maxBody) {
       return fail("حجم درخواست بیش از حد مجاز است.", 413);
     }
@@ -105,6 +105,20 @@ export async function POST(req: NextRequest) {
 
     // ---- 1. Validate MIME type from browser ----
     const mimeType = file.type;
+    if (req.nextUrl.searchParams.get("type") === "media") {
+      if (file.size > 20 * 1024 * 1024) return fail("حداکثر حجم رسانه ۲۰ مگابایت است.", 413);
+      const data = Buffer.from(await file.arrayBuffer());
+      const ext = mimeType === "video/mp4" && data.toString("ascii", 4, 8) === "ftyp" &&
+        ["isom","iso2","mp41","mp42","avc1","M4V "].includes(data.toString("ascii", 8, 12)) ? "mp4" :
+        mimeType === "audio/mpeg" && (data.toString("ascii",0,3) === "ID3" ||
+          (data[0] === 255 && (data[1] & 0xe6) === 0xe2)) ? "mp3" : null;
+      if (!ext || data.length < 32) return fail("فقط ویدیوی MP4 و صوت MP3 با فرمت معتبر مجازند.", 422);
+      const filename = 'media-' + randomUUID() + '.' + ext;
+      const dir = path.join(process.cwd(),"public","uploads");
+      await fs.mkdir(dir, {recursive:true});
+      await fs.writeFile(path.join(dir,filename),data,{flag:"wx",mode:0o644});
+      return ok({url:"/api/uploads/"+filename,filename,size:data.length});
+    }
     if (!ALLOWED_MIME[mimeType]) {
       return fail("فقط فایل‌های تصویری (JPEG, PNG, WebP, GIF) مجاز هستند.", 422);
     }

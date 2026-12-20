@@ -25,6 +25,7 @@ const PARTNER_GRADIENTS = [
 export function Hero() {
   const { ref, progress } = useScrollProgress<HTMLDivElement>(["start start", "end start"]);
   const { openConsult, openChat } = useUI();
+  const enabled = useUI(s=>s.assistant["ai.enabled"]==="true");
   const isMobile = useIsMobile();
 
   // While the inline assistant is available, keep floating controls off the hero.
@@ -208,7 +209,7 @@ export function Hero() {
             </div>
           </Reveal>
 
-          <Reveal delay={0.28} className="lg:hidden">
+          {enabled && <Reveal delay={0.28} className="lg:hidden">
         {/* Mobile: inline CTA card (shown below the visual cluster) */}
         <div className="lg:hidden mt-3">
           <button
@@ -227,7 +228,7 @@ export function Hero() {
           </button>
         </div>
 
-          </Reveal>
+          </Reveal>}
 
           {/* feature pills */}
           <Reveal delay={0.32}>
@@ -548,7 +549,7 @@ export function Hero() {
       </div>
 
       {/* ===== Layer 2: Desktop AI assistant teaser ===== */}
-      <Reveal delay={0.6} className="hidden lg:block">
+      {enabled && <Reveal delay={0.6} className="hidden lg:block">
         {/* Desktop: floating bottom-right */}
         <div className="hidden lg:block">
           <button
@@ -567,7 +568,7 @@ export function Hero() {
             <ArrowLeft className="h-4 w-4 text-primary group-hover:-translate-x-1 transition-transform" />
           </button>
         </div>
-      </Reveal>
+      </Reveal>}
 
       {/* ===== scroll hint (desktop only — clutters mobile) ===== */}
       <div

@@ -106,6 +106,26 @@ with tempfile.TemporaryDirectory(prefix='sehat-upload-test-') as tmp:
         status, headers, data = request('/api/admin/login', json.dumps({'username':'uploadtest','password':password}).encode())
         assert status == 200, (status, data)
         cookie = headers['Set-Cookie'].split(';')[0]
+        # Exercise the CMS detail endpoint; list rows intentionally omit the body.
+        def article_write(path, method, fields):
+            req = urllib.request.Request(f'http://127.0.0.1:{port}'+path, method=method,
+                data=json.dumps(fields).encode(), headers={'Cookie':cookie, 'Content-Type':'application/json'})
+            try:
+                with urllib.request.urlopen(req) as res: return res.status, json.load(res)
+            except urllib.error.HTTPError as error: return error.code, {}
+        articles_path = '/api/admin/articles'
+        post = {'title':'آزمون انتشار', 'content':'## تیتر\n\nمتن مقاله', 'readingMinutes':'۱۲'}
+        code, result = article_write(articles_path, 'POST', post)
+        assert code == 200 and result['data']['article']['slug'] == 'آزمون-انتشار'
+        detail = articles_path + '/' + result['data']['article']['id']
+        assert article_write(articles_path, 'POST', post)[0] == 409
+        assert article_write(detail, 'PUT', {'readingMinutes':'-2'})[0] == 422
+        assert article_write(detail, 'PUT', {'status':'PUBLISHED','readingMinutes':'۳'})[0] == 200
+        saved = json.loads(request(detail,cookie=cookie)[2])['data']['article']
+        assert saved['content'] == post['content'] and saved['readingMinutes'] == 3
+        assert request('/blog/' + quote(saved['slug']))[0] == 200
+        print('PASS: article creation, duplicate slug, editing, reading time and Persian URL')
+
         for items, expected in [({'blog.postsPerPage': {'value': '0'}}, 422),
                                 ({'site.title': None}, 422),
                                 ({'blog.postsPerPage': {'value': '12', 'group': 'blog'}}, 200)]:

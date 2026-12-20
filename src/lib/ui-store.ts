@@ -19,6 +19,7 @@ type UIStore = {
   panelTab: string;
 
   // chatbot
+  assistant: Record<string,string>;
   chatOpen: boolean;
   openChat: () => void;
   closeChat: () => void;
@@ -58,6 +59,7 @@ export const useUI = create<UIStore>((set) => ({
   closePanel: () => set({ panelOpen: false }),
   setPanelTab: (t) => set({ panelTab: t }),
 
+  assistant: {},
   chatOpen: false,
   openChat: () => set({ chatOpen: true }),
   closeChat: () => set({ chatOpen: false }),

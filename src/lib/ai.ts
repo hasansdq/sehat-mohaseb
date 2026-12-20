@@ -3,7 +3,7 @@ import ZAI from "z-ai-web-dev-sdk";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 
-export type AIMessage = { role: "user" | "assistant"; content: string };
+export type AIMessage = { role: "system" | "user" | "assistant"; content: string };
 
 // Build the final system prompt (admin base + dynamic context + behavior rules)
 export async function buildSystemPrompt(): Promise<string> {
@@ -62,7 +62,9 @@ ${packagesText}
 # خروجی
 فقط متن پاسخ را بنویس. در صورت نیاز، اکشن‌ها را دقیقاً با فرمت [ACTION:custom_package] یا [ACTION:consultation] در انتهای متن اضافه کن.`;
 
-  return finalPrompt;
+  return finalPrompt +
+    (settings["ai.enablePackageBuilder"] !== "true" ? "\nساخت پک غیرفعال است؛ هیچ فرم یا اکشن ساخت پک پیشنهاد نده." : "") +
+    (settings["ai.enableConsultation"] !== "true" ? "\nرزرو مشاوره غیرفعال است؛ اکشن رزرو پیشنهاد نده." : "");
 }
 
 export async function runChat(history: AIMessage[], opts?: { temperature?: number; maxTokens?: number }): Promise<string> {
@@ -76,7 +78,8 @@ export async function runChat(history: AIMessage[], opts?: { temperature?: numbe
   const model = settings["ai.model"] || "glm-4.6";
 
   // Check if admin has configured OpenAI as the AI provider
-  if (settings["openai.enabled"] === "true" && settings["openai.apiKey"]) {
+  if (settings["openai.enabled"] === "true") {
+    if (!settings["openai.apiKey"]) throw Error("Provider key missing");
     return runOpenAI(history, settings, temperature, maxTokens);
   }
 
@@ -119,8 +122,9 @@ async function runOpenAI(
       body: JSON.stringify({
         model,
         messages: history.map((m) => ({ role: m.role, content: m.content })),
-        temperature,
-        max_tokens: maxTokens,
+        ...(/^(gpt-[56]|o[134])/i.test(model)
+          ? { max_completion_tokens: maxTokens }
+          : { temperature, max_tokens: maxTokens }),
       }),
       signal: controller.signal,
     });

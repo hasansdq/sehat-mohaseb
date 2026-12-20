@@ -49,6 +49,7 @@ export function Navbar() {
     const refresh = () => api<{ settings: Record<string, string> }>("/api/public/site", { cache: "no-store" }).then((r) => {
       if (!r.ok || !r.data?.settings) return;
       const s = r.data.settings;
+      useUI.setState({assistant:s,...(s["ai.enabled"] !== "true" ? {chatOpen:false} : {})});
       setTrustEnabled(s["trustbar.enabled"] === "true");
       setLogoUrl(s["site.logoUrl"] || "");
       const phone = s["contact.phone"]?.trim() || s["contact.phone2"]?.trim() || "";

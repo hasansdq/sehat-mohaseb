@@ -56,7 +56,7 @@ export function MarkdownRenderer({ content }: { content: string }) {
             </blockquote>
           ),
           img: ({ src, alt }) => (
-            <figure className="my-6">
+            <span className="block my-6">
               <img
                 src={src as string}
                 alt={alt as string}
@@ -64,13 +64,21 @@ export function MarkdownRenderer({ content }: { content: string }) {
                 loading="lazy"
               />
               {alt && (
-                <figcaption className="mt-2 text-center text-xs text-muted-foreground italic">
+                <span className="block mt-2 text-center text-xs text-muted-foreground italic">
                   {alt}
-                </figcaption>
+                </span>
               )}
-            </figure>
+            </span>
           ),
-          a: ({ href, children }) => (
+          a: ({ href, children }) => {
+            if (href && /^(https:\/\/|\/api\/uploads\/)/i.test(href) && /\.(mp4|mp3)(?:[?#].*)?$/i.test(href.split(/[?#]/)[0])) {
+              const Player = /\.mp4$/i.test(href.split(/[?#]/)[0]) ? "video" : "audio";
+              return <span className="my-5 block text-center">
+                <Player src={href} controls playsInline preload="metadata" className="w-full max-h-[65vh] rounded-xl bg-muted"/>
+                <a className="text-sm underline" href={href} target="_blank" rel="noopener noreferrer">{children}</a>
+              </span>;
+            }
+            return (
             <a
               href={href as string}
               target="_blank"
@@ -79,7 +87,7 @@ export function MarkdownRenderer({ content }: { content: string }) {
             >
               {children}
             </a>
-          ),
+          ); },
           strong: ({ children }) => (
             <strong className="font-bold text-foreground bg-primary/10 px-0.5 rounded">
               {children}

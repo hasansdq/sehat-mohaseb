@@ -1,3 +1,4 @@
+import { validateAssistant } from "@/lib/settings";
 import { z } from "zod";
 import { NextRequest } from "next/server";
 import { getAllSettings, setSettings, setSetting, getSettingsByGroup } from "@/lib/settings";
@@ -18,6 +19,7 @@ export async function GET(req: NextRequest) {
   // mask sensitive
   const safe = { ...settings };
   if (safe["admin.passwordHash"]) safe["admin.passwordHash"] = "••••••";
+  if (safe["openai.apiKey"]) safe["openai.apiKey"] = "••••••";
   return ok({ settings: safe });
 }
 
@@ -30,17 +32,32 @@ export async function PUT(req: NextRequest) {
   })).safeParse(body?.items);
   if (!parsed.success || Object.keys(parsed.data).length > 200) return fail("داده نامعتبر.", 422);
   const items = parsed.data;
+  const invalid = validateAssistant(items);
+  if (invalid) return fail(invalid,422);
   if (items["blog.postsPerPage"] && !/^(?:[1-9]|[1-9][0-9]|100)$/.test(items["blog.postsPerPage"].value))
     return fail("تعداد مقالات باید عددی بین ۱ و ۱۰۰ باشد.", 422);
 
   // handle admin password change specially
   const filtered: Record<string, { value: string; group?: string }> = {};
   for (const [k, v] of Object.entries(items)) {
+    if (k === "openai.apiKey" && v.value === "••••••") continue;
+    if (k === "site.headerPhone") continue;
     if (k === "admin.passwordHash") {
       // ignore — handled below if newPassword provided
       continue;
     }
     filtered[k] = v;
+  }
+  if (Object.keys(filtered).some(k=>k.startsWith("openai."))) {
+    const current = await getAllSettings();
+    if (filtered["openai.baseUrl"] && filtered["openai.baseUrl"].value !== current["openai.baseUrl"] &&
+        current["openai.apiKey"] && !filtered["openai.apiKey"])
+      return fail("برای تغییر نشانی سرویس، کلید مربوط به همان سرویس را نیز وارد کنید.",422);
+    if ((filtered["openai.enabled"]?.value ?? current["openai.enabled"]) === "true" &&
+        !(filtered["openai.apiKey"]?.value ?? current["openai.apiKey"])?.trim())
+      return fail("کلید اتصال را وارد کنید.",422);
+    if (filtered["openai.baseUrl"]?.value && !/^https:\/\/[^\s]+$/i.test(filtered["openai.baseUrl"].value))
+      return fail("نشانی سرویس باید HTTPS باشد.",422);
   }
   if (Object.keys(filtered).length) await setSettings(filtered);
   await logActivity({ actor: "admin", action: "settings_update", ip: getClientIp(req), meta: { keys: Object.keys(filtered) } });

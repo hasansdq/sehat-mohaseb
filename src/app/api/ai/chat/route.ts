@@ -7,7 +7,7 @@ import { rateLimit, rlKey, reqIp } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
-    const settings = await getSettings(["ai.enabled"]);
+    const settings = await getSettings(["ai.enabled","ai.enableConsultation","ai.enablePackageBuilder"]);
     if (settings["ai.enabled"] !== "true") return fail("دستیار هوش مصنوعی موقتاً غیرفعال است.", 503);
 
     // ---- Rate limit: 30 chat messages per IP per 10 minutes ----
@@ -89,6 +89,7 @@ export async function POST(req: NextRequest) {
     // so the model understands it as instructions, not a previous response.
     const systemPrompt = await buildSystemPrompt();
     const history: AIMessage[] = [
+      {role:"system",content:systemPrompt},
       ...dbMessages.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
     ];
 
@@ -99,7 +100,10 @@ export async function POST(req: NextRequest) {
       aiText = "در حال حاضر ارتباط با هوش مصنوعی با مشکل مواجه است. لطفاً چند لحظه بعد تلاش کنید یا با کارشناسان ما تماس بگیرید.";
     }
 
-    const { content, actions } = parseActions(aiText);
+    const {content, actions:requested} = parseActions(aiText);
+    const actions = [...new Set(requested)].filter(a =>
+      (a==="custom_package" && settings["ai.enablePackageBuilder"]==="true") ||
+      (a==="consultation" && settings["ai.enableConsultation"]==="true"));
 
     await db.aiMessage.create({
       data: {
@@ -113,6 +117,6 @@ export async function POST(req: NextRequest) {
 
     return ok({ conversationId: conversation.id, message: content, actions });
   } catch (e: any) {
-    return fail("خطا در پردازش پیام.", 500, { detail: e?.message });
+    return fail("خطا در پردازش پیام.", 500);
   }
 }

@@ -76,6 +76,7 @@ const KEY_LABELS: Record<string, { label: string; type?: "text" | "textarea" | "
   "seo.metaDescription": { label: "توضیحات متا", group: "seo", type: "textarea" },
   // ai
   "ai.enabled": { label: "فعال‌سازی دستیار هوش مصنوعی", group: "ai", type: "boolean" },
+  "ai.showFloating": { label: "دکمه شناور دستیار", group:"ai", type:"boolean", hint:"با خاموش کردن این گزینه، دکمه داخل صفحه اصلی همچنان فعال می‌ماند." },
   "ai.model": { label: "مدل", group: "ai", ltr: true, hint: "مثلاً glm-4.6" },
   "ai.temperature": { label: "دما (0-1)", group: "ai", ltr: true },
   "ai.maxTokens": { label: "حداکثر توکن", group: "ai", ltr: true },
@@ -87,7 +88,7 @@ const KEY_LABELS: Record<string, { label: string; type?: "text" | "textarea" | "
   "openai.enabled": { label: "استفاده از OpenAI به‌جای SDK پیش‌فرض", group: "openai", type: "boolean" },
   "openai.apiKey": { label: "کلید API OpenAI", group: "openai", ltr: true, hint: "مثلاً sk-proj-xxxxxx — از پنل OpenAI دریافت کنید" },
   "openai.baseUrl": { label: "آدرس API (اختیاری)", group: "openai", ltr: true, hint: "پیش‌فرض: https://api.openai.com/v1 — برای پراکسی قابل تغییر" },
-  "openai.model": { label: "مدل انتخابی", group: "openai", ltr: true, hint: "از لیست مدل‌ها انتخاب کنید (بعد از تست اتصال)" },
+  "openai.model": { label: "مدل انتخابی", group: "openai", ltr: true, hint: "شناسه مدل را دقیقاً مطابق سرویس‌دهنده وارد کنید." },
   "openai.temperature": { label: "دما (0-2)", group: "openai", ltr: true },
   "openai.maxTokens": { label: "حداکثر توکن پاسخ", group: "openai", ltr: true },
   // security
@@ -167,6 +168,10 @@ export default function SettingsPage() {
                       {(() => { const T = TABS.find((t) => t.id === tab)!; return <><T.icon className="h-5 w-5 text-primary" /><h3 className="font-bold text-foreground">{T.label}</h3></>; })()}
                     </div>
 
+                    {tab==="ai" && <div className="rounded-2xl bg-primary/5 border border-border p-4">
+                      <strong>{settings["ai.enabled"]==="true" ? "پیش‌نمایش پیام آغازین" : "دستیار در سایت مخفی است"}</strong>
+                      {settings["ai.enabled"]==="true" && <p className="bg-card rounded-xl mt-3 p-3 whitespace-pre-wrap [overflow-wrap:anywhere] leading-7">{settings["ai.greeting"] || "سلام! چطور می‌توانم کمک کنم؟"}</p>}
+                    </div>}
                     {/* ===== Logo uploader (only on general tab) ===== */}
                     {tab === "general" && (
                       <LogoUploader
@@ -180,13 +185,18 @@ export default function SettingsPage() {
                       {keysForTab.filter((k) => k !== "site.logoUrl").map((k) => {
                         const meta = KEY_LABELS[k];
                         const val = settings[k] ?? "";
+                        if (k === "openai.apiKey") return <label key={k} className="text-sm font-bold">{meta.label}
+                          <input type="password" dir="ltr" autoComplete="new-password" value={val}
+                            onFocus={e=>e.target.select()} onChange={e=>setSettings({...settings,[k]:e.target.value})}
+                            className="block rounded-xl p-3 mt-2 bg-background border border-border w-full"/>
+                          <small className="text-muted-foreground">برای جایگزینی، کلید جدید را وارد کنید.</small></label>;
                         if (meta.type === "boolean") {
                           return (
                             <label key={k} className="flex items-center justify-between rounded-xl border border-border bg-background/40 p-3.5">
                               <div><div className="text-sm font-bold text-foreground">{meta.label}</div>{meta.hint && <div className="text-xs text-muted-foreground mt-0.5">{meta.hint}</div>}</div>
                               <button
                                 onClick={() => setSettings({ ...settings, [k]: val === "true" ? "false" : "true" })}
-                                className={cn("relative h-7 w-12 rounded-full transition-colors", val === "true" ? "bg-gradient-brand" : "bg-muted")}
+                                role="switch" aria-label={meta.label} aria-checked={val==="true"} className={cn("relative shrink-0 h-7 w-12 rounded-full transition-colors", val === "true" ? "bg-gradient-brand" : "bg-muted")}
                               >
                                 <span className={cn("absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all", val === "true" ? "left-1" : "right-1")} />
                               </button>
