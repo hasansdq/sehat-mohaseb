@@ -130,7 +130,8 @@ with tempfile.TemporaryDirectory(prefix='sehat-upload-test-') as tmp:
         assert request(url.replace('/api/uploads/', '/uploads/'))[0] == 200
         for logo in [url, ""]:
             items = {'site.logoUrl': {'value': logo, 'group': 'general'},
-                     'site.headerPhone': {'value': '۰۳۴-۳۴۲۶۶۷۰۰', 'group': 'general'}}
+                     'site.headerPhone': {'value': '02100000000', 'group': 'general'},
+                     'contact.phone': {'value': '۰۳۴-۳۴۲۶۶۷۰۰', 'group': 'contact'}}
             req = urllib.request.Request(f'http://127.0.0.1:{port}/api/admin/settings',
                 data=json.dumps({'items': items}).encode(), method='PUT',
                 headers={'Cookie': cookie, 'Content-Type': 'application/json'})
@@ -140,7 +141,8 @@ with tempfile.TemporaryDirectory(prefix='sehat-upload-test-') as tmp:
                 assert status == 200
                 settings = json.loads(payload)['data']['settings']
                 assert settings['site.logoUrl'] == logo
-                assert settings['site.headerPhone'] == '۰۳۴-۳۴۲۶۶۷۰۰'
+                assert 'site.headerPhone' not in settings
+                assert settings['contact.phone'] == '۰۳۴-۳۴۲۶۶۷۰۰'
         print('PASS: uploaded logo save/read/remove and header phone persistence')
 
         # Add a legacy image after server startup; the rewrite must serve it immediately.

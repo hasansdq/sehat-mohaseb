@@ -27,6 +27,17 @@ export function Hero() {
   const { openConsult, openChat } = useUI();
   const isMobile = useIsMobile();
 
+  // While the inline assistant is available, keep floating controls off the hero.
+  useEffect(() => {
+    const hero = ref.current;
+    if (!hero || !window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      hero.toggleAttribute("data-in-view", entry.isIntersecting);
+    });
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, [ref]);
+
   // All static hero text is loaded from landing-blocks (admin editable).
   const [blocks, setBlocks] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -83,7 +94,7 @@ export function Hero() {
   const pnPositiveCount = pnMonths.filter((m) => m.value >= 0).length;
 
   return (
-    <section ref={ref} className="relative min-h-screen flex items-center pt-36 md:pt-40 pb-20 overflow-hidden" id="home">
+    <section ref={ref} className="relative min-h-screen flex items-center max-lg:flex-col max-lg:min-h-0 max-lg:pb-10 max-md:pt-24 max-lg:[overflow-wrap:anywhere] pt-36 md:pt-40 pb-20 overflow-hidden" id="home">
       {/* ===== Layer 0: background =====
           On MOBILE: simple flat gradient + subtle dots (no blurred orbs, no
           animated conic glow, no grid-pan — all GPU-expensive). On DESKTOP:
@@ -138,15 +149,15 @@ export function Hero() {
       </div>
 
       {/* ===== Layer 1: main content grid ===== */}
-      <div className="container mx-auto px-4 grid lg:grid-cols-12 gap-8 lg:gap-6 items-center relative">
+      <div className="container mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 max-lg:max-w-2xl gap-8 lg:gap-6 items-center relative">
         {/* ---- Right column: text (lg:col-span-6, order-1) ---- */}
         <div
           style={{ opacity, transform: `translateY(${translateY}px) scale(${scale})` }}
-          className="lg:col-span-6 order-1 lg:order-2"
+          className="lg:col-span-6 max-lg:text-center max-lg:opacity-100! max-lg:transform-none! order-1 lg:order-2"
         >
           {/* verified badge with pulse ring */}
           <Reveal>
-            <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/8 backdrop-blur px-4 py-2 text-sm font-bold text-primary mb-6 shadow-glow">
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/8 backdrop-blur px-4 py-2 text-sm font-bold text-primary mb-6 shadow-glow max-sm:mb-4 max-sm:text-xs max-sm:px-3">
               <span className="relative grid place-items-center">
                 <BadgeCheck className="h-4 w-4" />
                 <span className="heavy-only-md absolute inset-0 rounded-full bg-primary/40 pulse-ring" />
@@ -158,7 +169,7 @@ export function Hero() {
 
           {/* multi-tier headline */}
           <Reveal delay={0.08}>
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] xl:text-6xl font-black leading-[1.12] text-foreground tracking-tight">
+            <h1 className="font-display text-4xl sm:text-5xl max-sm:text-[clamp(1.75rem,8vw,2.4rem)] max-lg:leading-[1.45] max-lg:text-balance lg:text-[3.5rem] xl:text-6xl font-black leading-[1.12] text-foreground tracking-tight">
               {h("title_line1", "همراه مالی")}
               <br />
               <span className="relative inline-block">
@@ -171,14 +182,14 @@ export function Hero() {
           </Reveal>
 
           <Reveal delay={0.16}>
-            <p className="mt-5 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl">
+            <p className="mt-5 max-lg:mx-auto max-lg:text-pretty max-sm:mt-3 max-sm:text-sm max-lg:leading-7 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl">
               {h("subtitle", "موسسه حسابداری صحت محاسب؛ امنیت مالی، شفافیت و رشد واقعی برای کسب‌وکار شما. خدمات حسابداری، مشاوره مالیاتی و نمایندگی نرم‌افزارهای سپیدار و دشت.")}
             </p>
           </Reveal>
 
           {/* dual CTAs */}
           <Reveal delay={0.24}>
-            <div className="mt-7 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
+            <div className="mt-7 max-lg:justify-center max-sm:mt-5 max-sm:gap-2 max-sm:[&>*]:py-3 max-sm:[&>*]:text-sm flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
               <button
                 onClick={() => openConsult()}
                 className="group relative inline-flex items-center justify-center gap-2 rounded-full bg-gradient-brand px-7 py-3.5 text-white font-bold shadow-glow hover:shadow-glow-gold transition-all hover:-translate-y-0.5 overflow-hidden"
@@ -197,9 +208,30 @@ export function Hero() {
             </div>
           </Reveal>
 
+          <Reveal delay={0.28} className="lg:hidden">
+        {/* Mobile: inline CTA card (shown below the visual cluster) */}
+        <div className="lg:hidden mt-3">
+          <button
+            onClick={openChat}
+            className="w-full group inline-flex items-center justify-center gap-2 rounded-2xl glass-strong border border-primary/20 px-4 py-3 shadow-glow hover:shadow-glow-gold hover:-translate-y-0.5 transition-all"
+          >
+            <span className="relative grid place-items-center h-10 w-10 rounded-xl bg-gradient-brand text-white flex-shrink-0">
+              <Zap className="h-5 w-5" />
+              <span className="absolute inset-0 rounded-xl bg-primary/40 pulse-ring" />
+            </span>
+            <div className="text-right leading-tight">
+              <div className="text-sm font-black text-foreground">{h("ai_teaser_title", "دستیار هوشمند «صحت»")}</div>
+              <div className="text-[11px] text-muted-foreground">{h("ai_teaser_sub", "ساختن پک اختصاصی با هوش مصنوعی")}</div>
+            </div>
+            <ArrowLeft className="h-4 w-4 text-primary group-hover:-translate-x-1 transition-transform flex-shrink-0" />
+          </button>
+        </div>
+
+          </Reveal>
+
           {/* feature pills */}
           <Reveal delay={0.32}>
-            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-sm text-muted-foreground">
+            <div className="mt-7 max-lg:justify-center max-sm:mt-5 max-sm:grid max-sm:grid-cols-3 max-sm:gap-1 max-sm:text-xs max-sm:[&>div]:flex-col max-sm:items-start flex flex-wrap items-center gap-x-5 gap-y-2.5 text-sm text-muted-foreground">
               {FEATURE_ICONS.map((Icon, i) => (
                 <div key={i} className="flex items-center gap-2 font-semibold">
                   <span className="grid place-items-center h-7 w-7 rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
@@ -213,7 +245,7 @@ export function Hero() {
 
           {/* mini stats row — 4 inline KPI chips */}
           <Reveal delay={0.4}>
-            <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl">
+            <div className="mt-8 max-lg:mx-auto max-sm:mt-5 max-sm:gap-2 max-sm:[&>div]:p-2 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl">
               {MINI_STAT_ICONS.map((Icon, i) => (
                 <div
                   key={i}
@@ -238,13 +270,13 @@ export function Hero() {
 
           {/* partner logos strip */}
           <Reveal delay={0.48}>
-            <div className="mt-8 pt-6 border-t border-border/40">
+            <div className="mt-8 pt-6 max-sm:mt-5 max-sm:pt-4 border-t border-border/40">
               <div className="text-xs font-bold text-muted-foreground/70 mb-3">{h("partners_title", "نمایندگی رسمی")}</div>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3 max-lg:justify-center max-sm:grid max-sm:grid-cols-3 max-sm:gap-1.5">
                 {PARTNER_GRADIENTS.map((color, i) => (
                   <div
                     key={i}
-                    className={`group inline-flex items-center gap-2 rounded-xl bg-gradient-to-br ${color} border border-border/60 px-3.5 py-2 hover:border-primary/40 transition-all cursor-default`}
+                    className={`group inline-flex items-center gap-2 rounded-xl max-sm:flex-col max-sm:px-1 max-sm:h-full max-sm:[&_div]:leading-5 max-sm:[&>svg]:hidden bg-gradient-to-br ${color} border border-border/60 px-3.5 py-2 hover:border-primary/40 transition-all cursor-default`}
                   >
                     <Building2 className="h-4 w-4 text-foreground/70 group-hover:text-primary transition-colors" />
                     <div className="leading-tight">
@@ -266,14 +298,14 @@ export function Hero() {
           onMouseMove={onMove}
           onMouseLeave={onLeave}
           style={{ transform: `perspective(1400px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`, opacity, transformStyle: "preserve-3d" }}
-          className="no-3d-xs lg:col-span-6 order-2 lg:order-1 mt-10 lg:mt-0"
+          className="no-3d-xs lg:col-span-6 order-2 lg:order-1 max-lg:opacity-100! max-lg:transform-none! max-lg:mt-0 mt-10 lg:mt-0"
         >
           <div
             style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`, transformStyle: "preserve-3d" }}
-            className="no-3d-xs relative mx-auto w-full max-w-md sm:max-w-lg px-2 sm:px-0 transition-transform duration-200"
+            className="no-3d-xs relative mx-auto w-full max-w-md sm:max-w-lg px-0 max-lg:transform-none! transition-transform duration-200"
           >
             {/* ===== Mobile: inline stat strip above the dashboard (replaces floating cards) ===== */}
-            <div className="sm:hidden grid grid-cols-2 gap-2 mb-3">
+            <div className="lg:hidden grid grid-cols-2 gap-2 mb-3">
               <div className="flex items-center gap-2 rounded-xl glass-xs glass-strong p-2.5 border border-border/60">
                 <div className="grid place-items-center h-8 w-8 rounded-lg bg-emerald-500/15 text-emerald-500 shadow-glow flex-shrink-0">
                   <Receipt className="h-4 w-4" />
@@ -298,7 +330,7 @@ export function Hero() {
 
             {/* top-left: tax reduction card */}
             <div
-              className="hidden sm:block absolute -top-6 -left-8 lg:-left-10 glass-strong rounded-2xl p-3.5 shadow-glow z-20 animate-float-slow w-44 lg:w-48"
+              className="hidden lg:block absolute -top-6 -left-8 lg:-left-10 glass-strong rounded-2xl p-3.5 shadow-glow z-20 animate-float-slow w-44 lg:w-48"
               style={{ transform: "translateZ(90px)" }}
             >
               <div className="flex items-center gap-2.5">
@@ -314,7 +346,7 @@ export function Hero() {
 
             {/* bottom-right: growth card */}
             <div
-              className="hidden sm:block absolute -bottom-4 -right-6 lg:-right-8 glass-strong rounded-2xl p-3.5 shadow-glow z-20 animate-float w-40 lg:w-44"
+              className="hidden lg:block absolute -bottom-4 -right-6 lg:-right-8 glass-strong rounded-2xl p-3.5 shadow-glow z-20 animate-float w-40 lg:w-44"
               style={{ transform: "translateZ(70px)" }}
             >
               <div className="flex items-center gap-2.5">
@@ -328,9 +360,9 @@ export function Hero() {
               </div>
             </div>
 
-            {/* right-middle: live consultation card — hidden on phones (too tight) */}
+            {/* Contact card: inline on narrow screens, floating on desktop */}
             <div
-              className="hidden md:block absolute top-1/2 -right-14 lg:-right-16 -translate-y-1/2 glass-strong rounded-2xl p-3 shadow-glow z-20 animate-float-slow w-36"
+              className="max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-2 max-lg:mb-3 max-lg:w-full max-lg:animate-none max-lg:transform-none! max-lg:translate-y-0 max-lg:[&>div]:mb-0 max-lg:[&>div:last-child]:ms-auto lg:absolute top-1/2 -right-14 lg:-right-16 -translate-y-1/2 glass-strong rounded-2xl p-3 shadow-glow z-20 animate-float-slow w-36"
               style={{ transform: "translateZ(55px)", animationDelay: "1s" }}
             >
               <div className="flex items-center gap-2 mb-2">
@@ -338,7 +370,7 @@ export function Hero() {
                   <PhoneCall className="h-3.5 w-3.5" />
                   <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-500 animate-pulse-soft" />
                 </span>
-                <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">لایو</span>
+                <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">تماس با ما</span>
               </div>
               <div className="text-[10px] text-muted-foreground leading-tight">{h("card3_label", "مشاوره آنلاین")}</div>
               <div className="text-xs font-black text-foreground">{h("card3_value", "در حال پاسخ")}</div>
@@ -346,7 +378,7 @@ export function Hero() {
 
             {/* ===== main dashboard card ===== */}
             <div
-              className="glass-xs glass-strong rounded-3xl p-5 sm:p-6 shadow-2xl border border-white/10 relative overflow-hidden no-3d-xs"
+              className="glass-xs glass-strong rounded-3xl p-3 sm:p-6 shadow-2xl border border-white/10 relative overflow-hidden no-3d-xs"
               style={{ transform: "translateZ(40px)" }}
             >
               {/* card top accent line */}
@@ -459,7 +491,7 @@ export function Hero() {
               </div>
 
               {/* KPI row */}
-              <div className="grid grid-cols-3 gap-2.5 mt-4">
+              <div className="grid grid-cols-3 gap-2.5 max-sm:gap-1.5 max-sm:[&>div]:px-1 mt-4">
                 {[
                   { labelKey: "dash_kpi1_label", valueKey: "dash_kpi1_value", fbLabel: "درآمد", fbValue: "۲.۴B", icon: Wallet, color: "text-emerald-600 dark:text-emerald-400" },
                   { labelKey: "dash_kpi2_label", valueKey: "dash_kpi2_value", fbLabel: "هزینه", fbValue: "۸۶۰M", icon: Receipt, color: "text-amber-600 dark:text-amber-400" },
@@ -515,26 +547,8 @@ export function Hero() {
         </div>
       </div>
 
-      {/* ===== Layer 2: AI assistant teaser — inline on mobile, floating on desktop ===== */}
-      <Reveal delay={0.6}>
-        {/* Mobile: inline CTA card (shown below the visual cluster) */}
-        <div className="lg:hidden mt-8">
-          <button
-            onClick={openChat}
-            className="w-full sm:w-auto group inline-flex items-center justify-center gap-3 rounded-2xl glass-strong border border-primary/20 px-4 py-3 shadow-glow hover:shadow-glow-gold hover:-translate-y-0.5 transition-all"
-          >
-            <span className="relative grid place-items-center h-10 w-10 rounded-xl bg-gradient-brand text-white flex-shrink-0">
-              <Zap className="h-5 w-5" />
-              <span className="absolute inset-0 rounded-xl bg-primary/40 pulse-ring" />
-            </span>
-            <div className="text-right leading-tight">
-              <div className="text-sm font-black text-foreground">{h("ai_teaser_title", "دستیار هوشمند «صحت»")}</div>
-              <div className="text-[11px] text-muted-foreground">{h("ai_teaser_sub", "ساختن پک اختصاصی با هوش مصنوعی")}</div>
-            </div>
-            <ArrowLeft className="h-4 w-4 text-primary group-hover:-translate-x-1 transition-transform flex-shrink-0" />
-          </button>
-        </div>
-
+      {/* ===== Layer 2: Desktop AI assistant teaser ===== */}
+      <Reveal delay={0.6} className="hidden lg:block">
         {/* Desktop: floating bottom-right */}
         <div className="hidden lg:block">
           <button
@@ -558,7 +572,7 @@ export function Hero() {
       {/* ===== scroll hint (desktop only — clutters mobile) ===== */}
       <div
         style={{ opacity }}
-        className="hidden sm:flex absolute bottom-5 left-1/2 -translate-x-1/2 flex-col items-center gap-1.5 text-muted-foreground z-20"
+        className="hidden lg:flex absolute bottom-5 left-1/2 -translate-x-1/2 flex-col items-center gap-1.5 text-muted-foreground z-20"
       >
         <span className="text-[11px] font-semibold">{h("scroll_hint", "اسکرول کنید")}</span>
         <div className="relative h-9 w-5.5 rounded-full border-2 border-muted-foreground/40 grid place-items-start p-1">

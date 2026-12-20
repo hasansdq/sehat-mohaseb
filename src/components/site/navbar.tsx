@@ -25,7 +25,7 @@ type NavItem = {
 const TRUST_ITEMS = [
   { icon: ShieldCheck, text: "نماینده رسمی سطح ۱ سپیدار و دشت" },
   { icon: Award, text: "+۱۲ سال تجربه در حسابداری" },
-  { icon: Headset, text: "مشاوره رایگان ۰۲۱-۹۱۰۱۰۰۱۰" },
+  { icon: Headset, text: "مشاوره رایگان" },
   { icon: Sparkles, text: "دستیار هوش مصنوعی ۲۴/۷" },
 ];
 
@@ -37,7 +37,7 @@ export function Navbar() {
   const [trustItems, setTrustItems] = useState<{ icon: any; text: string }[]>(TRUST_ITEMS);
   const [trustEnabled, setTrustEnabled] = useState(true);
   const [logoUrl, setLogoUrl] = useState<string>("");
-  const [headerPhone, setHeaderPhone] = useState("۰۲۱-۹۱۰۱۰۰۱۰");
+  const [headerPhone, setHeaderPhone] = useState("");
   const phoneHref = "tel:" + headerPhone.replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c))).replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[^0-9+]/g, "");
   const [siteTitle, setSiteTitle] = useState<string>("صحت محاسب");
   const [siteTagline, setSiteTagline] = useState<string>("نماینده رسمی سپیدار و دشت");
@@ -51,7 +51,8 @@ export function Navbar() {
       const s = r.data.settings;
       setTrustEnabled(s["trustbar.enabled"] === "true");
       setLogoUrl(s["site.logoUrl"] || "");
-      setHeaderPhone(s["site.headerPhone"] ?? "۰۲۱-۹۱۰۱۰۰۱۰");
+      const phone = s["contact.phone"]?.trim() || s["contact.phone2"]?.trim() || "";
+      setHeaderPhone(phone);
       if (s["site.title"]) setSiteTitle(s["site.title"]);
       if (s["site.tagline"]) setSiteTagline(s["site.tagline"]);
       const items: { icon: any; text: string }[] = [];
@@ -60,7 +61,7 @@ export function Navbar() {
         if (text && text.trim()) {
           const iconStr = s[`trustbar.item${i}_icon`] || "BadgeCheck";
           const icon = (Icons.icons as any)[iconStr] || Icons.BadgeCheck;
-          items.push({ icon, text: text.trim() });
+          items.push({ icon, text: text.trim().replaceAll("{phone}", phone).trim() });
         }
       }
       setTrustItems(items);
@@ -137,7 +138,7 @@ export function Navbar() {
           }`}
         >
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2.5 group flex-shrink-0">
+          <Link href="/" className="flex items-center gap-2.5 group min-w-0 max-lg:[&>div:first-child]:shrink-0 lg:shrink-0 max-sm:gap-1.5">
             {logoUrl ? (
               /* ===== Uploaded logo from CMS settings (site.logoUrl) ===== */
               <div className="relative h-10 w-10 rounded-xl overflow-hidden grid place-items-center bg-background/40 ring-1 ring-border/60 group-hover:scale-105 transition-transform flex-shrink-0">
@@ -159,8 +160,8 @@ export function Navbar() {
                 </svg>
               </div>
             )}
-            <div className="leading-tight">
-              <div className="font-display text-base font-extrabold text-foreground">{siteTitle}</div>
+            <div className="leading-tight min-w-0 max-lg:pe-1">
+              <div className="font-display text-base font-extrabold text-foreground max-lg:line-clamp-2 max-sm:text-xs max-sm:leading-5">{siteTitle}</div>
               <div className="text-[10px] text-muted-foreground font-medium hidden sm:block">{siteTagline}</div>
             </div>
           </Link>
@@ -230,8 +231,8 @@ export function Navbar() {
           </nav>
 
           {/* Actions */}
-          <div className="flex items-center gap-1.5 md:gap-2 flex-shrink-0">
-            <a
+          <div className="flex items-center gap-1.5 md:gap-2 flex-shrink-0 max-sm:gap-0">
+            {phoneHref.length > 4 && <a
               href={phoneHref}
               className="hidden xl:flex items-center gap-1.5 text-sm font-bold text-foreground/80 hover:text-primary transition-colors px-2.5 py-1.5 rounded-lg hover:bg-primary/5"
             >
@@ -240,7 +241,7 @@ export function Navbar() {
                 <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-500 animate-pulse-soft" />
               </span>
               <span dir="ltr">{headerPhone}</span>
-            </a>
+            </a>}
             <ThemeToggle />
             {user ? (
               <div className="flex items-center gap-1.5">
@@ -256,7 +257,7 @@ export function Navbar() {
                 </Button>
               </div>
             ) : (
-              <Button size="sm" onClick={() => openAuth("login")} className="rounded-full bg-gradient-brand text-white shadow-glow hover:shadow-glow-gold hover:opacity-90 px-4 md:px-5">
+              <Button size="sm" onClick={() => openAuth("login")} className="rounded-full bg-gradient-brand text-white shadow-glow hover:shadow-glow-gold hover:opacity-90 px-4 md:px-5 max-sm:px-2.5">
                 <span className="hidden sm:inline">ورود / ثبت‌نام</span>
                 <span className="sm:hidden">ورود</span>
               </Button>
@@ -269,7 +270,7 @@ export function Navbar() {
 
         {/* Mobile menu — rendered from API nav items */}
         {menuOpen && (
-          <nav className="lg:hidden mt-2">
+          <nav className="lg:hidden mt-2 max-h-[calc(100dvh-9rem)] overflow-y-auto">
             <div className="glass-strong rounded-2xl p-2 flex flex-col gap-1">
               {navItems.map((item) => {
                 const hasChildren = item.children && item.children.length > 0;
@@ -317,9 +318,9 @@ export function Navbar() {
                   </Link>
                 );
               })}
-              <a href={phoneHref} className="px-4 py-3 rounded-xl text-sm font-bold text-primary flex items-center gap-2 border-t border-border/40 mt-1">
+              {phoneHref.length > 4 && <a href={phoneHref} className="px-4 py-3 rounded-xl text-sm font-bold text-primary flex items-center gap-2 border-t border-border/40 mt-1">
                 <Phone className="h-4 w-4" /> <span dir="ltr">{headerPhone}</span>
-              </a>
+              </a>}
             </div>
           </nav>
         )}

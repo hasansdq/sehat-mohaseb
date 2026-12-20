@@ -78,7 +78,7 @@ export function ChatBot() {
             whileHover={{ scale: 1.08 }}
             whileTap={{ scale: 0.94 }}
             onClick={openChat}
-            className="fixed bottom-5 left-5 z-50 h-16 w-16 rounded-2xl bg-gradient-brand grid place-items-center shadow-glow text-white pulse-ring"
+            className="floating-control fixed bottom-5 left-5 z-50 h-16 w-16 max-lg:size-12 rounded-2xl bg-gradient-brand grid place-items-center shadow-glow text-white pulse-ring"
             aria-label="دستیار هوش مصنوعی"
           >
             <Sparkles className="h-7 w-7" />

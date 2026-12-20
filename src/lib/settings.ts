@@ -10,7 +10,6 @@ const DEFAULTS: Record<string, string> = {
   "site.title": "موسسه حسابداری صحت محاسب",
   "site.tagline": "نماینده رسمی نرم‌افزار سپیدار و دشت",
   "site.description": "خدمات حرفه‌ای حسابداری، مشاوره مالی و مالیاتی",
-  "site.headerPhone": "۰۲۱-۹۱۰۱۰۰۱۰",
   "site.logoUrl": "/favicon.svg",
   "site.brandColor": "#10a37f",
   "site.accentColor": "#e8b94a",
@@ -20,7 +19,7 @@ const DEFAULTS: Record<string, string> = {
   "trustbar.item1_icon": "ShieldCheck",
   "trustbar.item2_text": "+۱۲ سال تجربه در حسابداری",
   "trustbar.item2_icon": "Award",
-  "trustbar.item3_text": "مشاوره رایگان ۰۲۱-۹۱۰۱۰۰۱۰",
+  "trustbar.item3_text": "مشاوره رایگان {phone}",
   "trustbar.item3_icon": "Headset",
   "trustbar.item4_text": "دستیار هوش مصنوعی ۲۴/۷",
   "trustbar.item4_icon": "Sparkles",
@@ -122,6 +121,10 @@ export async function getAllSettings(): Promise<Record<string, string>> {
   const rows = await db.setting.findMany();
   const merged: Record<string, string> = { ...DEFAULTS };
   for (const r of rows) merged[r.key] = r.value;
+  // Upgrade the original marquee template without overwriting custom CMS text.
+  if (merged["trustbar.item3_text"] === "مشاوره رایگان ۰۲۱-۹۱۰۱۰۰۱۰")
+    merged["trustbar.item3_text"] = DEFAULTS["trustbar.item3_text"];
+  delete merged["site.headerPhone"];
   return merged;
 }
 

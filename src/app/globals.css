@@ -481,3 +481,9 @@ input, textarea { font-variant-numeric: tabular-nums; }
   direction: ltr;
   text-align: left;
 }
+
+@media (width < 64rem) {
+  .site-shell:has(#home[data-in-view]) .floating-control {
+    display: none;
+  }
+}

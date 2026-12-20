@@ -27,7 +27,7 @@ export function BackToTop() {
   return (
     <button
       onClick={scrollToTop}
-      className="fixed bottom-6 left-6 z-40 grid place-items-center h-11 w-11 rounded-full bg-gradient-brand text-white shadow-glow hover:scale-110 active:scale-95 transition-transform animate-in fade-in slide-in-from-bottom-2 duration-300"
+      className="floating-control fixed bottom-6 left-6 max-lg:left-auto max-lg:right-5 z-40 grid place-items-center h-11 w-11 rounded-full bg-gradient-brand text-white shadow-glow hover:scale-110 active:scale-95 transition-transform animate-in fade-in slide-in-from-bottom-2 duration-300"
       aria-label="بازگشت به بالا"
       title="بازگشت به بالا"
     >

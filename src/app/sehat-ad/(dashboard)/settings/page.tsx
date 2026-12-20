@@ -28,7 +28,6 @@ const KEY_GROUP: Record<string, string> = {};
 const KEY_LABELS: Record<string, { label: string; type?: "text" | "textarea" | "boolean"; group: string; hint?: string; ltr?: boolean }> = {
   // general
   "site.logoUrl": { label: "لوگوی سایت", group: "general" },
-  "site.headerPhone": { label: "شماره تلفن داخل هدر", group: "general", ltr: true, hint: "در باکس هدر و منوی موبایل نمایش داده می‌شود." },
   "site.title": { label: "عنوان سایت", group: "general" },
   "site.tagline": { label: "شعار", group: "general" },
   "site.description": { label: "توضیحات کوتاه", group: "general", type: "textarea" },
@@ -43,7 +42,7 @@ const KEY_LABELS: Record<string, { label: string; type?: "text" | "textarea" | "
   "trustbar.item1_icon": { label: "آیکن آیتم ۱ (Lucide)", group: "trustbar", ltr: true, hint: "مثلاً ShieldCheck, Award, Headset" },
   "trustbar.item2_text": { label: "متن آیتم ۲", group: "trustbar" },
   "trustbar.item2_icon": { label: "آیکن آیتم ۲ (Lucide)", group: "trustbar", ltr: true },
-  "trustbar.item3_text": { label: "متن آیتم ۳", group: "trustbar" },
+  "trustbar.item3_text": { label: "متن آیتم ۳", group: "trustbar", hint: "برای نمایش شماره تماس در نوار هدر از {phone} استفاده کنید." },
   "trustbar.item3_icon": { label: "آیکن آیتم ۳ (Lucide)", group: "trustbar", ltr: true },
   "trustbar.item4_text": { label: "متن آیتم ۴", group: "trustbar" },
   "trustbar.item4_icon": { label: "آیکن آیتم ۴ (Lucide)", group: "trustbar", ltr: true },
@@ -60,7 +59,7 @@ const KEY_LABELS: Record<string, { label: string; type?: "text" | "textarea" | "
   "blog.newsletterSubtitle": { label: "زیرعنوان خبرنامه", group: "blog", type: "textarea" },
   "blog.postsPerPage": { label: "تعداد مقاله در هر صفحه", group: "blog", ltr: true },
   // contact
-  "contact.phone": { label: "تلفن", group: "contact", ltr: true },
+  "contact.phone": { label: "تلفن اصلی سایت و هدر", group: "contact", ltr: true, hint: "در هدر و منوی موبایل نمایش داده می‌شود. در صورت خالی بودن، تلفن دوم استفاده می‌شود." },
   "contact.phone2": { label: "تلفن دوم", group: "contact", ltr: true },
   "contact.email": { label: "ایمیل", group: "contact", ltr: true },
   "contact.address": { label: "آدرس", group: "contact", type: "textarea" },
